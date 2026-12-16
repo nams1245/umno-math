@@ -9,4 +9,6 @@ from admin_editor import register_cms
 register_cms(app)
 from duel import register_duel
 register_duel(app)
+from game import register_game
+register_game(app)
 init_database()

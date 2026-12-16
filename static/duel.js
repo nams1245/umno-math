@@ -63,6 +63,7 @@
       const detail=s.surrendered!==null?'Один из игроков завершил матч досрочно.':
         me.score===rival.score && s.winner!==null?'При равном счёте победил игрок с меньшей суммой времени верных ответов.':'Матч завершён.';
       text('result-caption','Счёт '+me.score+' : '+rival.score+'. '+detail);
+      text('result-xp','Получено опыта: +'+(s.reward_xp||0)+' XP');
       const review=$('review');
       s.review.forEach((q,i)=>{
         const card=document.createElement('article');card.className='duel-card duel-review-item';

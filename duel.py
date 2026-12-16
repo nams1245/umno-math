@@ -168,6 +168,8 @@ def summarize(room, slot):
         else:
             winner = None
         state.update(winner=winner, surrendered=room.surrendered)
+        from game import record_duel_result
+        state["reward_xp"] = record_duel_result(room, answers, winner)[slot]
         for i in (0, 1):
             players[i]['correct_time'] = times[i]
         by_seq = {a.seq:a for a in answers[slot]}
@@ -259,6 +261,8 @@ def join():
 def room(code):
     match, slot = own_room(code)
     session['duel_room'] = match.code
+    from game import bind_duel_profile
+    bind_duel_profile(match, slot)
     return render_template('duel_room.html', match_code=match.code)
 
 

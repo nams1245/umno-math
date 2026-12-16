@@ -36,7 +36,7 @@
     <div class="duel-card duel-center" id="waiting" hidden><div class="duel-state-icon">✓</div><h2>Ты ответил на все задания</h2><p>Ожидаем соперника или окончания времени. Не закрывай страницу — скоро покажем результат.</p></div>
   </section>
   <section id="finished" hidden>
-    <div class="duel-card duel-result"><span id="result-symbol" class="duel-state-icon">★</span><h1 id="result-title"></h1><p id="result-caption"></p><a class="duel-button" href="{{url_for('duel.home')}}">Новая дуэль →</a></div>
+    <div class="duel-card duel-result"><span id="result-symbol" class="duel-state-icon">★</span><h1 id="result-title"></h1><p id="result-caption"></p><p id="result-xp" class="duel-status" role="status"></p><a class="duel-button" href="{{url_for('duel.home')}}">Новая дуэль →</a> <a class="duel-button duel-button-secondary" href="{{url_for('game.home')}}">Мои достижения</a></div>
     <h2 class="duel-review-title">Разбор твоих ответов</h2><div id="review"></div>
   </section>
   <section class="duel-card duel-center" id="closed" hidden><h1>Комната закрыта</h1><p>Время ожидания истекло или создатель покинул комнату.</p><a class="duel-button" href="{{url_for('duel.home')}}">К дуэлям →</a></section>

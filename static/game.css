@@ -1,0 +1,58 @@
+/* Соло и достижения — продолжение существующего оформления дуэли. */
+.game-banner>div:first-child{width:min(100%,520px)}
+.game-banner .game-banner-progress{display:flex;align-items:end;justify-content:space-between;font-size:15px;font-weight:800;max-width:380px;color:#e1e5ff}
+.game-banner-progress strong{color:#fff;font-size:18px;font-variant-numeric:tabular-nums}
+.game-level-bar{height:9px;background:#ffffff25;max-width:380px;overflow:hidden;border-radius:20px;margin:9px 0}
+.game-level-bar>div{height:100%;background:linear-gradient(90deg,#78a2ff,#b9a3ff);border-radius:20px}
+.game-banner small{font-size:12px;color:#c7cdef}
+.game-level-emblem{flex:none;display:grid;place-items:center;align-content:center;gap:6px;border:1px solid #c0c6ff66;background:#b9c2ff1f;border-radius:36px;width:154px;height:154px;transform:rotate(6deg);box-shadow:0 12px 45px #10142f50}
+.game-level-emblem span{color:#f6cb68;font-size:52px;line-height:1}.game-level-emblem strong{color:#fff;font-size:40px;line-height:1}
+.game-stat-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:20px 0}
+.game-stat{padding:17px 15px;border:1px solid #e3e8f4;border-radius:15px;background:#fff;min-width:0}
+.game-stat strong,.game-result-stats strong{display:block;color:#222e51;font-size:clamp(20px,3vw,27px);font-weight:850;font-variant-numeric:tabular-nums;letter-spacing:-.7px}
+.game-stat span,.game-result-stats span{display:block;color:#74819b;font-size:12px;margin-top:8px;line-height:1.35}
+.game-mode-grid{margin:20px 0 30px}
+.game-mode{display:flex;flex-direction:column;align-items:flex-start}
+.game-mode-icon{display:grid;place-items:center;min-height:60px;width:60px;border-radius:18px;margin-bottom:16px;background:#eaf1ff;color:#425bcc;font-size:38px;font-weight:800}
+.game-mode-duel{background:#f1eaff;color:#8250d6}
+.game-mode-details{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 18px;font-size:12px;color:#66758d;font-weight:650}
+.game-mode-details span{background:#f4f6fb;border:1px solid #e9edf6;border-radius:8px;padding:7px 10px}
+.game-mode form{width:100%;margin-top:auto}
+.game-mode>.duel-button{margin-top:auto}
+.game-mode .duel-button{width:100%;justify-content:space-between}
+.game-section-heading{display:flex;align-items:baseline;gap:12px;justify-content:space-between;margin:20px 0 15px}
+.game-section-heading>span{font-size:12px;color:#69758f}
+.game-achievements{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.game-achievement{display:grid;grid-template-columns:48px minmax(0,1fr);gap:13px;border:1px solid #e3e8f4;background:#fff;border-radius:15px;padding:16px}
+.game-achievement.earned{border-color:#d6e7dc;background:linear-gradient(120deg,#f3fbf5,#fff 60%)}
+.game-ach-icon{width:48px;height:48px;border-radius:14px;background:#eef0f6;display:grid;place-items:center;font-size:26px;filter:grayscale(1);opacity:.65;color:#64738d}
+.game-achievement.earned .game-ach-icon{background:#fdf0cd;color:#a77415;filter:none;opacity:1}
+.game-ach-text h3{margin:2px 0 5px;color:#273455;font-size:16px}
+.game-ach-text p{margin:0 0 10px;font-size:12px;line-height:1.4;color:#6b7892}
+.game-ach-bottom{display:flex;align-items:center;gap:8px;font-size:10px;font-weight:700;color:#7e89a2}
+.game-ach-progress{height:5px;background:#edf0f7;border-radius:8px;overflow:hidden;flex:1}
+.game-ach-progress>div{height:100%;background:#a5b0ef}
+.earned .game-ach-progress>div{background:#50aa79}.earned .game-ach-bottom{color:#27824f}
+.game-storage-note{margin:20px 0;font-size:12px!important;color:#78859d!important;line-height:1.65}
+.game-hud{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:15px;align-items:center;padding:23px;background:linear-gradient(125deg,#1b2246,#292454);color:white;border-radius:20px;margin-bottom:22px}
+.game-hud>div{min-width:0;padding:4px 8px;border-right:1px solid #ffffff20}.game-hud>div:last-child{border:0}
+.game-hud span{display:block;font-size:11px;color:#c7cdef;margin-bottom:9px}
+.game-hud strong{display:block;font-size:clamp(18px,3.8vw,27px);font-weight:850;white-space:nowrap;font-variant-numeric:tabular-nums}
+.game-hearts{display:flex;gap:3px;white-space:nowrap}.game-hearts b{font-size:27px;color:#fc8398;line-height:1}.game-hearts b.lost{color:#ffffff30}
+.game-rounds{display:flex;gap:5px;margin:0 0 18px}.game-rounds span{flex:1;min-width:0;height:6px;border-radius:10px;background:#e6eaf5}.game-rounds .done{background:#a7b3ed}.game-rounds .current{background:#5365e9}
+.game-feedback{padding:12px 17px;border-radius:12px;border:1px solid #d5efdc;background:#effbf2;color:#247445;margin:0 0 15px;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.game-feedback.bad{border-color:#ffdce2;background:#fff0f3;color:#b14261}
+.game-feedback details{font-size:12px;flex:1;min-width:130px}
+.game-feedback details summary{cursor:pointer;font-weight:700}
+.game-feedback details p{color:inherit;margin:7px 0 0;font-size:13px}
+.game-result-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));max-width:530px;margin:24px auto;gap:8px}
+.game-result-stats>div{background:white;border:1px solid #e1e6f4;border-radius:14px;padding:14px 5px}
+.game-result-stats span{margin:6px 0 0}
+.game-new-achievements{border:1px solid #e9d8a1;border-radius:14px;background:#fff9e7;padding:15px 20px;margin:15px auto 23px;max-width:540px}
+.game-new-achievements h2{font-size:17px;color:#765729;margin-bottom:10px}
+.game-new-achievements>div{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.game-new-achievements span{display:inline-flex;align-items:center;gap:5px;font-weight:750;font-size:12px;color:#765729;background:#fff;border-radius:9px;padding:8px 10px}
+.game-result-actions{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:10px}
+.game-result-actions form{margin:0}
+@media(max-width:850px){.game-level-emblem{width:112px;height:112px;border-radius:26px}.game-level-emblem span{font-size:38px}.game-level-emblem strong{font-size:30px}}
+@media(max-width:620px){.game-level-emblem{display:none}.game-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.game-stat{padding:13px}.game-achievements{grid-template-columns:1fr}.game-hud{grid-template-columns:repeat(2,minmax(0,1fr));padding:15px;gap:12px}.game-hud>div:nth-child(2){border:0}.game-hud strong{font-size:24px}.game-mode-grid{grid-template-columns:1fr}.game-result-stats strong{font-size:18px}.game-result-stats span{font-size:10px}.game-result-actions form,.game-result-actions .duel-button{max-width:350px;width:100%}}

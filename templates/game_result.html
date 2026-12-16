@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+{% block title %}Результат соло{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{{url_for('static', filename='duel.css')}}">
+<link rel="stylesheet" href="{{url_for('static', filename='game.css')}}">
+<section class="duel-page game-page">
+  <div class="duel-top"><a href="{{url_for('game.home')}}">← Игры и достижения</a><span>РЕЗУЛЬТАТ СОЛО</span></div>
+  <div class="duel-card duel-result game-result">
+    <span class="duel-state-icon">{{'★' if st.correct==10 else ('◷' if status=='timeout' else '◆')}}</span>
+    <h1>{% if st.correct==10 %}Идеальная игра!{% elif status=='lives' %}Жизни закончились{% elif status=='timeout' %}Время вышло{% else %}Испытание завершено!{% endif %}</h1>
+    <p>Ты решил {{st.correct}} из {{run.tasks|length}} заданий верно. Играй снова, чтобы улучшить результат.</p>
+    <div class="game-result-stats"><div><strong>{{st.correct}} / 10</strong><span>Счёт</span></div><div><strong>+{{st.xp}} XP</strong><span>Получено опыта</span></div><div><strong>{{st.best}}</strong><span>Лучшая серия</span></div></div>
+    {% if unlocked %}<div class="game-new-achievements"><h2>Новые достижения</h2><div>{% for symbol,title,description,_,_2 in unlocked %}<span><b>{{symbol}}</b> {{title}}</span>{% endfor %}</div></div>{% endif %}
+    <div class="game-result-actions"><form method="post" action="{{url_for('game.start')}}"><input type="hidden" name="csrf" value="{{csrf}}"><button class="duel-button" type="submit">Играть ещё →</button></form><a class="duel-button duel-button-secondary" href="{{url_for('game.home')}}">Все достижения</a></div>
+  </div>
+  <h2 class="duel-review-title">Разбор заданий</h2>
+  {% for item in review %}<article class="duel-card duel-review-item">
+    <span class="duel-review-status {{'good' if item.answer and item.answer.correct else ''}}">{% if item.answer and item.answer.correct %}Верно{% elif item.answer and item.answer.raw %}Неверно{% else %}Без ответа{% endif %}</span>
+    <h3>{{loop.index}}. {{item.task.question}}</h3><p>Твой ответ: {{item.answer.raw if item.answer and item.answer.raw else '—'}} · Правильный ответ: {{item.task.answer}}</p><p class="duel-review-solution">{{item.task.explanation}}</p>
+  </article>{% endfor %}
+</section>
+{% endblock %}

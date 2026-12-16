@@ -1,0 +1,36 @@
+{% extends 'base.html' %}
+{% block title %}Соло-испытание{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{{url_for('static', filename='duel.css')}}">
+<link rel="stylesheet" href="{{url_for('static', filename='game.css')}}">
+<section class="duel-page game-page" id="solo-game" data-remaining="{{remaining}}" data-duration="{{seconds}}" data-url="{{url_for('game.play',id=run.id)}}">
+  <div class="duel-top"><a href="{{url_for('game.home')}}">← Игры и достижения</a><span>СОЛО-ИСПЫТАНИЕ</span><form method="post" action="{{url_for('game.leave',id=run.id)}}" id="solo-leave"><input type="hidden" name="csrf" value="{{csrf}}"><button class="duel-text-button" type="submit">Завершить игру</button></form></div>
+  <div class="game-hud">
+    <div><span>Жизни</span><div class="game-hearts" aria-label="Осталось жизней: {{st.lives}} из 3">{% for i in range(3) %}<b class="{{'lost' if i>=st.lives else ''}}">♥</b>{% endfor %}</div></div>
+    <div><span>Верные ответы</span><strong>{{st.correct}} / 10</strong></div>
+    <div><span>Серия</span><strong>🔥 {{st.streak}}</strong></div>
+    <div><span>Опыт за игру</span><strong>{{st.xp}} XP</strong></div>
+  </div>
+  <div class="duel-matchbar"><span>Задание {{index+1}} из {{run.tasks|length}}</span><div class="duel-timer"><span>◷</span> <b id="solo-timer">—:—</b></div></div>
+  <div class="duel-timebar"><div id="solo-timebar" style="width:{{remaining/(seconds*10)}}%"></div></div>
+  <div class="game-rounds" aria-label="Прогресс: {{index}} из {{run.tasks|length}} заданий">
+    {% for i in range(run.tasks|length) %}<span class="{{'done' if i<index else ('current' if i==index else '')}}"></span>{% endfor %}
+  </div>
+  {% if previous %}
+  <div class="game-feedback {{'good' if previous.correct else 'bad'}}" role="status">
+    <strong>{% if previous.correct %}Верно! +{{15 if st.streak>=3 else 10}} XP{% else %}{{'Задание пропущено' if not previous.raw else 'Неверно'}} · −1 жизнь{% endif %}</strong>
+    <details><summary>Предыдущее решение</summary><p>{{previous_task.explanation}}</p></details>
+  </div>
+  {% endif %}
+  <article class="duel-card duel-question">
+    <span class="duel-topic">{{task.topic}}</span><h2>{{task.question}}</h2>
+    <form method="post" action="{{url_for('game.answer',id=run.id)}}" class="duel-answer-form" id="solo-answer-form">
+      <input type="hidden" name="csrf" value="{{csrf}}"><input type="hidden" name="index" value="{{index}}">
+      <label for="solo-answer">Твой ответ</label><input id="solo-answer" name="answer" placeholder="Введи число" inputmode="decimal" autocomplete="off" maxlength="48" required>
+      <div class="duel-answer-actions"><button class="duel-button" type="submit">Ответить →</button><button class="duel-button duel-button-secondary" type="submit" name="skip" value="1" formnovalidate>Пропустить</button></div>
+    </form>
+  </article>
+  <p class="game-storage-note">Каждый верный ответ — 10 XP. Начиная с 3-го верного ответа подряд — 15 XP. Ошибка или пропуск отнимает одну жизнь.</p>
+</section>
+<script src="{{url_for('static', filename='game.js')}}" defer></script>
+{% endblock %}

@@ -1,0 +1,50 @@
+{% extends 'base.html' %}
+{% block title %}Игры и достижения{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{{url_for('static', filename='duel.css')}}">
+<link rel="stylesheet" href="{{url_for('static', filename='game.css')}}">
+<section class="duel-page game-page">
+  <header class="duel-banner game-banner">
+    <div><h1>Игры и достижения<span>.</span></h1><p>Тренируйся в своём темпе, соревнуйся с друзьями и открывай награды за успехи в математике.</p>
+      <div class="game-banner-progress"><span>Уровень {{stats.level}}</span><strong>{{stats.xp}} XP</strong></div>
+      <div class="game-level-bar" aria-label="Прогресс до следующего уровня: {{stats.level_progress}} из 100 XP"><div style="width:{{stats.level_progress}}%"></div></div>
+      <small>{{100-stats.level_progress}} XP до уровня {{stats.level+1}}</small>
+    </div>
+    <div class="game-level-emblem" aria-hidden="true"><span>★</span><strong>{{stats.level}}</strong></div>
+  </header>
+  <div class="game-stat-grid">
+    <div class="game-stat"><strong>{{stats.correct}}</strong><span>Верных ответов</span></div>
+    <div class="game-stat"><strong>{{stats.best}} / 10</strong><span>Лучший соло-результат</span></div>
+    <div class="game-stat"><strong>{{stats.wins}}</strong><span>Побед в дуэлях</span></div>
+    <div class="game-stat"><strong>{{stats.unlocked}} / {{stats.achievements|length}}</strong><span>Достижений</span></div>
+  </div>
+  <div class="duel-grid game-mode-grid">
+    <section class="duel-card game-mode">
+      <div class="game-mode-icon game-mode-solo"><span>◇</span></div>
+      <h2>Соло-испытание</h2><p>10 задач, 3 жизни и 5 минут. Серия верных ответов увеличивает опыт.</p>
+      <div class="game-mode-details"><span>♥ 3 жизни</span><span>◷ 5 минут</span></div>
+      {% if active %}<a class="duel-button" href="{{url_for('game.play',id=active)}}">Продолжить игру →</a>
+      {% else %}<form method="post" action="{{url_for('game.start')}}"><input type="hidden" name="csrf" value="{{csrf}}"><button type="submit" class="duel-button">Играть одному →</button></form>{% endif %}
+    </section>
+    <section class="duel-card game-mode">
+      <div class="game-mode-icon game-mode-duel"><span>⚔</span></div>
+      <h2>Математическая дуэль</h2><p>Сразись с реальным соперником. Побеждает тот, кто решает точнее и быстрее.</p>
+      <div class="game-mode-details"><span>2 игрока</span><span>◷ 4 минуты</span></div>
+      <a class="duel-button duel-button-secondary" href="{{url_for('duel.home')}}">Играть с другом →</a>
+    </section>
+  </div>
+  <div class="game-section-heading"><h2>Достижения</h2><span>{{stats.unlocked}} из {{stats.achievements|length}} открыто</span></div>
+  <div class="game-achievements">
+    {% for symbol,title,description,value,target in stats.achievements %}
+    <article class="game-achievement {{'earned' if value>=target else 'locked'}}">
+      <span class="game-ach-icon" aria-hidden="true">{{symbol}}</span><div class="game-ach-text"><h3>{{title}}</h3><p>{{description}}</p>
+      <div class="game-ach-bottom"><div class="game-ach-progress" aria-hidden="true"><div style="width:{{[value*100/target,100]|min}}%"></div></div><span>{{'Открыто ✓' if value>=target else ([value,target]|min|string ~ ' / ' ~ target|string)}}</span></div></div>
+    </article>
+    {% endfor %}
+  </div>
+  <div class="game-storage-note">
+    {% if current_user.is_authenticated %}Опыт и награды привязаны к твоему аккаунту.
+    {% else %}Ты играешь как гость. Достижения привязаны к этому браузеру; для отдельного профиля можешь <a href="{{url_for('login')}}">войти</a>.{% endif %}
+  </div>
+</section>
+{% endblock %}
