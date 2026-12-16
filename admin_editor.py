@@ -61,11 +61,10 @@ def owner_context():
 @admin.get('/admin/tasks')
 @owner_only
 def dashboard():
-    exam = request.args.get('exam', '')
+    exam = 'ege'
     status = request.args.get('status', '')
     term = request.args.get('q', '').strip()[:100].casefold()
-    qs = ManagedTask.query
-    if exam in ('oge','ege'): qs = qs.filter_by(exam=exam)
+    qs = ManagedTask.query.filter_by(exam='ege')
     if status == 'published': qs = qs.filter_by(published=True)
     if status == 'draft': qs = qs.filter_by(published=False)
     rows = qs.order_by(ManagedTask.id.desc()).all()
@@ -81,6 +80,7 @@ def create():
 @owner_only
 def edit(task_id):
     task = db.get_or_404(ManagedTask,task_id)
+    if task.exam != 'ege': abort(404)
     return edit_form(task)
 
 def edit_form(task):
@@ -93,8 +93,8 @@ def edit_form(task):
         answer = request.form.get('answer','').strip()[:1500]
         solution = request.form.get('solution','').strip()[:30000]
         published = request.form.get('published')=='yes'
-        limit = 25 if exam=='oge' else 20
-        if exam not in ('oge','ege') or number < 1 or number>limit or not statement or not topic:
+        limit = 20
+        if exam != 'ege' or number < 1 or number>limit or not statement or not topic:
             flash('Заполни предмет, номер, тему и условие.','error')
             return render_template('cms_form.html',task=task),400
         # Use image headers rather than trusting extensions or supplied MIME type.
@@ -130,6 +130,7 @@ def edit_form(task):
 @owner_only
 def toggle(task_id):
     task=db.get_or_404(ManagedTask,task_id)
+    if task.exam != 'ege': abort(404)
     task.published=not task.published
     db.session.commit()
     flash('Статус публикации изменён.','success')
@@ -137,21 +138,20 @@ def toggle(task_id):
 
 @admin.get('/tasks')
 def catalog():
-    exam=request.args.get('exam','oge')
-    if exam not in ('oge','ege'):exam='oge'
+    exam='ege'
     rows=ManagedTask.query.filter_by(exam=exam,published=True).order_by(ManagedTask.number,ManagedTask.id.desc()).all()
     return render_template('cms_catalog.html',rows=rows,exam=exam)
 
 @admin.get('/tasks/<int:task_id>')
 def detail(task_id):
     task=db.get_or_404(ManagedTask,task_id)
-    if not task.published and not is_owner():abort(404)
+    if task.exam != 'ege' or (not task.published and not is_owner()):abort(404)
     return render_template('cms_task.html',task=task)
 
 @admin.get('/tasks/<int:task_id>/picture')
 def picture(task_id):
     task=db.get_or_404(ManagedTask,task_id)
-    if (not task.published and not is_owner()) or not task.image_data:abort(404)
+    if task.exam != 'ege' or (not task.published and not is_owner()) or not task.image_data:abort(404)
     response=Response(task.image_data,mimetype=task.image_type)
     response.headers['X-Content-Type-Options']='nosniff'
     response.headers['Cache-Control']='public, max-age=300' if task.published else 'private, no-store'
@@ -166,6 +166,7 @@ def register_cms(app):
 @owner_only
 def delete_managed(task_id):
     task = db.get_or_404(ManagedTask, task_id)
+    if task.exam != 'ege': abort(404)
     if request.form.get('confirm') != 'DELETE': abort(400)
     db.session.delete(task)
     db.session.commit()
@@ -183,7 +184,7 @@ def bulk_managed():
     for item in raw:
         try: ids.append(int(item))
         except (ValueError,TypeError): continue
-    items=ManagedTask.query.filter(ManagedTask.id.in_(ids)).all() if ids else []
+    items=ManagedTask.query.filter(ManagedTask.id.in_(ids), ManagedTask.exam == 'ege').all() if ids else []
     if action=='delete' and request.form.get('confirm')!='DELETE': abort(400)
     for task in items:
         if action=='delete': db.session.delete(task)
@@ -196,8 +197,7 @@ def bulk_managed():
 @admin.get('/admin/legacy')
 @owner_only
 def legacy_list():
-    exam=request.args.get('exam','oge')
-    if exam not in ('oge','ege'): exam='oge'
+    exam='ege'
     term=request.args.get('q','').strip()[:100].casefold()
     show_archived=request.args.get('status')=='archived'
     hidden=archived_ids()
@@ -210,7 +210,7 @@ def legacy_list():
 @owner_only
 def archive_legacy(qid):
     task=db.get_or_404(Question,qid)
-    if task.subject!='math': abort(404)
+    if task.subject!='math' or task.exam != 'ege': abort(404)
     if request.form.get('confirm')!='ARCHIVE':abort(400)
     if not LegacyArchive.query.filter_by(question_id=qid).first():
         db.session.add(LegacyArchive(question_id=qid))
@@ -223,6 +223,7 @@ def archive_legacy(qid):
 @owner_only
 def restore_legacy(qid):
     task=db.get_or_404(Question,qid)
+    if task.subject!='math' or task.exam != 'ege': abort(404)
     row=LegacyArchive.query.filter_by(question_id=qid).first()
     if row:
         db.session.delete(row)
@@ -235,7 +236,7 @@ def restore_legacy(qid):
 @owner_only
 def edit_legacy(qid):
     task=db.get_or_404(Question,qid)
-    if task.subject!='math':abort(404)
+    if task.subject!='math' or task.exam != 'ege':abort(404)
     if request.method=='POST':
         # Preserve the body: legacy numbering and manual-answer tables use it as key.
         task.explanation=request.form.get('explanation','').strip()[:20000]

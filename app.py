@@ -28,7 +28,7 @@ class User(UserMixin, db.Model):
     email = db.Column(db.String(180), unique=True, nullable=False)
     password_hash = db.Column(db.String(255), nullable=False)
     role = db.Column(db.String(12), nullable=False, default='student')
-    grade = db.Column(db.Integer, nullable=False, default=9)
+    grade = db.Column(db.Integer, nullable=False, default=10)
 
     def verify(self, value):
         return check_password_hash(self.password_hash, value)
@@ -163,18 +163,18 @@ def student_only(fn):
 
 
 def user_exam():
-    if current_user.is_authenticated and current_user.role == 'student':
-        return 'oge' if current_user.grade == 9 else 'ege'
-    return session.get('guest_exam', 'oge')
+    # The public trainer now supports profile EGE only, including old accounts.
+    return 'ege'
 
 
 def chosen_exam():
-    exam_type = request.args.get('exam') or request.form.get('exam')
-    if exam_type in ('oge', 'ege'):
-        if not current_user.is_authenticated:
-            session['guest_exam'] = exam_type
-        return exam_type
-    return user_exam()
+    return 'ege'
+
+
+@app.before_request
+def disable_oge_routes():
+    if request.path == '/oge' or request.path.startswith('/oge/'):
+        abort(404)
 
 
 def number_of(q):
@@ -190,12 +190,12 @@ def number_of(q):
 
 @app.context_processor
 def catalog_helpers():
-    return {'number_of': number_of, 'catalog': CATALOG, 'user_exam': user_exam}
+    return {'number_of': number_of, 'catalog': {'ege': CATALOG['ege']}, 'user_exam': user_exam}
 
 
 def visible_questions(rows):
     from admin_editor import active_questions
-    return active_questions(rows)
+    return active_questions([q for q in rows if q.exam == 'ege'])
 
 
 def is_archived(qid):
@@ -209,7 +209,7 @@ def home():
         return render_template('landing.html')
     if current_user.role == 'teacher':
         return redirect(url_for('teacher'))
-    attempts = Attempt.query.filter_by(user_id=current_user.id).all()
+    attempts = Attempt.query.join(Question, Question.id == Attempt.question_id).filter(Attempt.user_id == current_user.id, Question.exam == 'ege').all()
     completed = sum(a.is_correct for a in attempts)
     assigned = db.session.query(Question).join(Assignment, Assignment.question_id == Question.id).join(Membership, Membership.group_id == Assignment.group_id).filter(
         Membership.student_id == current_user.id, Question.exam == user_exam(), Question.subject == 'math'
@@ -228,10 +228,10 @@ def register():
         password = request.form.get('password', '')
         role = request.form.get('role')
         try:
-            grade = int(request.form.get('grade', '9'))
+            grade = int(request.form.get('grade', '10'))
         except ValueError:
             grade = 0
-        if not 2 <= len(name) <= 90 or len(email) > 180 or '@' not in email or len(password) < 8 or role not in ('student', 'teacher') or grade not in (9, 10, 11):
+        if not 2 <= len(name) <= 90 or len(email) > 180 or '@' not in email or len(password) < 8 or role not in ('student', 'teacher') or grade not in (10, 11):
             flash('Проверьте поля. Пароль должен содержать минимум 8 символов.', 'error')
         elif User.query.filter_by(email=email).first():
             flash('Эта почта уже зарегистрирована.', 'error')
@@ -267,7 +267,7 @@ def logout():
 
 @app.route('/subjects')
 def subjects_page():
-    return render_template('subjects.html', exam_type=chosen_exam())
+    return redirect(url_for('subject_page', subject='math', exam='ege'))
 
 
 @app.route('/subject/<subject>')
@@ -332,9 +332,13 @@ def constructor():
 def custom_variant():
     data = session.get('custom_set') or {}
     ids = data.get('ids', [])
-    if not ids:
+    if not ids or data.get('exam') != 'ege':
+        session.pop('custom_set', None)
         return redirect(url_for('constructor'))
-    questions = visible_questions(Question.query.filter(Question.id.in_(ids)).all())
+    questions = visible_questions(Question.query.filter(Question.id.in_(ids), Question.exam == 'ege').all())
+    if not questions:
+        session.pop('custom_set', None)
+        return redirect(url_for('constructor'))
     lookup = {q.id: q for q in questions}
     ordered = [lookup[qid] for qid in ids if qid in lookup]
     results = None
@@ -359,7 +363,7 @@ def custom_variant():
                 db.session.add(Attempt(user_id=current_user.id, question_id=q.id, answer_index=index, is_correct=correct))
         if current_user.is_authenticated and current_user.role == 'student':
             db.session.commit()
-    return render_template('custom_variant.html', questions=ordered, exam_type=data.get('exam', 'oge'),
+    return render_template('custom_variant.html', questions=ordered, exam_type='ege',
                            results=results, diagrams=DIAGRAMS, manual_lookup=MANUAL_LOOKUP)
 
 
@@ -367,7 +371,7 @@ def custom_variant():
 def question(qid):
     q = db.get_or_404(Question, qid)
     if is_archived(q.id): abort(404)
-    if q.subject != 'math':
+    if q.subject != 'math' or q.exam != 'ege':
         abort(404)
     manual = MANUAL_LOOKUP.get(q.body)
     result = None
@@ -402,6 +406,8 @@ def question(qid):
 @student_only
 def toggle_favorite(qid):
     q = db.get_or_404(Question, qid)
+    if q.exam != 'ege' or q.subject != 'math':
+        abort(404)
     existing = Favorite.query.filter_by(user_id=current_user.id, question_id=q.id).first()
     if existing:
         db.session.delete(existing)
@@ -417,7 +423,7 @@ def toggle_favorite(qid):
 @student_only
 def favorites():
     rows = db.session.query(Question).join(Favorite, Favorite.question_id == Question.id).filter(
-        Favorite.user_id == current_user.id, Question.subject == 'math').order_by(Favorite.id.desc()).all()
+        Favorite.user_id == current_user.id, Question.subject == 'math', Question.exam == 'ege').order_by(Favorite.id.desc()).all()
     rows = visible_questions(rows)
     return render_template('favorites.html', questions=rows)
 
@@ -463,6 +469,9 @@ def extended(qid):
 @app.post('/extended/<int:qid>/score')
 @student_only
 def extended_score(qid):
+    q = db.get_or_404(Question, qid)
+    if q.exam != 'ege':
+        abort(404)
     entry = ExtendedAnswer.query.filter_by(user_id=current_user.id, question_id=qid).order_by(ExtendedAnswer.id.desc()).first()
     if entry:
         try:
@@ -486,14 +495,14 @@ def theory():
 @app.route('/progress')
 @student_only
 def progress():
-    rows = db.session.query(Attempt, Question).join(Question, Question.id == Attempt.question_id).filter(Attempt.user_id == current_user.id).order_by(Attempt.created_at.desc()).all()
+    rows = db.session.query(Attempt, Question).join(Question, Question.id == Attempt.question_id).filter(Attempt.user_id == current_user.id, Question.exam == 'ege').order_by(Attempt.created_at.desc()).all()
     by_topic = {}
     for a, q in rows:
         stat = by_topic.setdefault(q.topic, [0, 0])
         stat[0] += 1
         stat[1] += int(a.is_correct)
     topic_stats = sorted([(k, v[0], v[1], round(v[1] * 100 / v[0])) for k, v in by_topic.items()], key=lambda x: (x[3], -x[1]))
-    runs = MockExam.query.filter_by(user_id=current_user.id).filter(MockExam.finished_at.isnot(None)).order_by(MockExam.finished_at.desc()).limit(10).all()
+    runs = MockExam.query.filter_by(user_id=current_user.id, exam='ege').filter(MockExam.finished_at.isnot(None)).order_by(MockExam.finished_at.desc()).limit(10).all()
     return render_template('progress.html', rows=rows, count=len(rows), correct=sum(a.is_correct for a, _ in rows), topic_stats=topic_stats, runs=runs)
 
 
@@ -508,9 +517,9 @@ def assistant():
                 payload = json.dumps({
                     'model': os.environ.get('OPENAI_MODEL', 'gpt-4.1-mini'),
                     'instructions': (
-                        'Ты русскоязычный преподаватель математики для школьников 9–11 классов. '
+                        'Ты русскоязычный преподаватель математики для школьников 10–11 классов. '
                         'Помогай разобраться пошагово, не выдавай выдуманные факты. '
-                        'Готовь только к ОГЭ и профильному ЕГЭ; никогда не проси персональные данные. '
+                        'Готовь только к профильному ЕГЭ; никогда не проси персональные данные. '
                         'Ответ — до 1000 символов.'
                     ),
                     'input': topic,
@@ -595,15 +604,15 @@ def teacher_group(gid):
             qid = int(request.form.get('question_id', '0'))
         except ValueError:
             qid = 0
-        if (q := db.session.get(Question, qid)) and q.subject == 'math' and not Assignment.query.filter_by(group_id=gid, question_id=qid).first():
+        if (q := db.session.get(Question, qid)) and q.subject == 'math' and q.exam == 'ege' and not Assignment.query.filter_by(group_id=gid, question_id=qid).first():
             db.session.add(Assignment(group_id=gid, question_id=qid))
             db.session.commit()
             flash('Задание назначено.', 'success')
         return redirect(url_for('teacher_group', gid=gid))
     members = db.session.query(User).join(Membership, Membership.student_id == User.id).filter(Membership.group_id == gid).all()
-    assignments = db.session.query(Question).join(Assignment, Assignment.question_id == Question.id).filter(Assignment.group_id == gid).all()
-    questions = visible_questions(Question.query.filter_by(subject='math').all())
-    stats = {u.id: (lambda a: (len(a), sum(x.is_correct for x in a)))(Attempt.query.filter_by(user_id=u.id).all()) for u in members}
+    assignments = db.session.query(Question).join(Assignment, Assignment.question_id == Question.id).filter(Assignment.group_id == gid, Question.exam == 'ege').all()
+    questions = visible_questions(Question.query.filter_by(subject='math', exam='ege').all())
+    stats = {u.id: (lambda a: (len(a), sum(x.is_correct for x in a)))(Attempt.query.join(Question, Question.id == Attempt.question_id).filter(Attempt.user_id == u.id, Question.exam == 'ege').all()) for u in members}
     return render_template('teacher_group.html', group=group, members=members, assignments=assignments, questions=questions, stats=stats)
 
 
@@ -626,7 +635,7 @@ def exam():
         db.session.add(run)
         db.session.commit()
         return redirect(url_for('exam_run', run_id=run.id))
-    past = MockExam.query.filter_by(user_id=current_user.id).order_by(MockExam.started_at.desc()).limit(10).all()
+    past = MockExam.query.filter_by(user_id=current_user.id, exam='ege').order_by(MockExam.started_at.desc()).limit(10).all()
     available = len({number_of(q) for q in visible_questions(Question.query.filter_by(subject='math', exam=exam_type).all()) if number_of(q)})
     return render_template('exam.html', past=past, available=available, minutes=EXAM_MINUTES[exam_type])
 
@@ -637,7 +646,9 @@ def exam_run(run_id):
     run = db.get_or_404(MockExam, run_id)
     if run.user_id != current_user.id:
         abort(403)
-    qs = Question.query.filter(Question.id.in_(run.question_ids)).all()
+    if run.exam != 'ege':
+        abort(404)
+    qs = Question.query.filter(Question.id.in_(run.question_ids), Question.exam == 'ege').all()
     ordered = {q.id: q for q in qs}
     qs = [ordered[qid] for qid in run.question_ids if qid in ordered]
     if request.method == 'POST':
@@ -677,12 +688,12 @@ def exam_run(run_id):
 @app.route('/mistakes')
 @student_only
 def mistakes():
-    attempts = Attempt.query.filter_by(user_id=current_user.id).order_by(Attempt.created_at.desc()).all()
+    attempts = Attempt.query.join(Question, Question.id == Attempt.question_id).filter(Attempt.user_id == current_user.id, Question.exam == 'ege').order_by(Attempt.created_at.desc()).all()
     newest = {}
     for a in attempts:
         newest.setdefault(a.question_id, a)
     wrong_ids = [qid for qid, a in newest.items() if not a.is_correct]
-    qs = Question.query.filter(Question.id.in_(wrong_ids)).all() if wrong_ids else []
+    qs = visible_questions(Question.query.filter(Question.id.in_(wrong_ids), Question.exam == 'ege').all()) if wrong_ids else []
     return render_template('mistakes.html', qs=qs)
 
 
