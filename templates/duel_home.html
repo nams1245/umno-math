@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+{% block title %}Математическая дуэль{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{{url_for('static', filename='duel.css')}}">
+<section class="duel-page">
+  <div class="duel-banner">
+    <div><span class="duel-mode"><span class="duel-dot"></span> ОНЛАЙН • 1 НА 1</span>
+      <h1>Математическая<br>дуэль<span>.</span></h1>
+      <p>Проверь, кто из вас быстрее и точнее решает задачи профильного ЕГЭ.</p>
+      <div class="duel-facts"><span><strong>5</strong> заданий</span><span><strong>4:00</strong> на матч</span><span><strong>2</strong> игрока</span></div>
+    </div>
+    <div class="duel-versus-art" aria-hidden="true"><div class="duel-art-player"><span>√</span></div><b>VS</b><div class="duel-art-player"><span>∑</span></div></div>
+  </div>
+  {% if active %}
+  <div class="duel-card duel-resume"><div><h2>У тебя уже есть дуэль</h2><p>Комната {{active.code}}. Вернись к сопернику.</p></div><a class="duel-button" href="{{url_for('duel.room', code=active.code)}}">Продолжить →</a></div>
+  {% else %}
+  <div class="duel-grid">
+    <form class="duel-card" method="post" action="{{url_for('duel.create')}}">
+      <div class="duel-card-icon">+</div><h2>Создать комнату</h2><p>Пригласи друга по коду или ссылке.</p>
+      <input type="hidden" name="csrf" value="{{csrf}}">
+      <label>Твоё имя<input name="name" maxlength="30" placeholder="Например, Иван" value="{{default_name}}" required autocomplete="nickname"></label>
+      <button class="duel-button" type="submit">Создать дуэль <span>→</span></button>
+    </form>
+    <form class="duel-card" method="post" action="{{url_for('duel.join')}}">
+      <div class="duel-card-icon duel-card-icon-alt">↗</div><h2>Присоединиться</h2><p>Введи код комнаты, который прислал друг.</p>
+      <input type="hidden" name="csrf" value="{{csrf}}">
+      <label>Твоё имя<input name="name" maxlength="30" placeholder="Например, Маша" value="{{default_name}}" required autocomplete="nickname"></label>
+      <label>Код комнаты<input class="duel-code-input" name="code" maxlength="6" minlength="6" pattern="[A-Za-z2-9]{6}" placeholder="ABC234" value="{{invite}}" required autocomplete="off" autocapitalize="characters"></label>
+      <button class="duel-button duel-button-secondary" type="submit">Войти в комнату <span>→</span></button>
+    </form>
+  </div>
+  {% endif %}
+  <section class="duel-card duel-rules">
+    <h2>Правила игры</h2>
+    <ul><li>Одинаковые 5 заданий для обоих игроков, без вариантов ответа.</li><li>За каждый верный ответ — 1 балл. Побеждает игрок с большим счётом.</li><li>При равном ненулевом счёте побеждает тот, кто набрал верные ответы быстрее (по сумме времени от начала матча до каждого верного ответа).</li><li>После завершения матча откроются правильные ответы и решения.</li></ul>
+    <p>Играть можно без регистрации. Результаты дуэли не влияют на учебную статистику.</p>
+  </section>
+</section>
+{% endblock %}

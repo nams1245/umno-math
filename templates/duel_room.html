@@ -1,0 +1,46 @@
+{% extends 'base.html' %}
+{% block title %}Дуэль · {{match_code}}{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{{url_for('static', filename='duel.css')}}">
+<section class="duel-page" id="arena" data-csrf="{{csrf}}" data-state="{{url_for('duel.state', code=match_code)}}" data-start="{{url_for('duel.start', code=match_code)}}" data-answer="{{url_for('duel.answer', code=match_code)}}" data-leave="{{url_for('duel.leave', code=match_code)}}" data-home="{{url_for('duel.home')}}">
+  <div class="duel-top"><a href="{{url_for('duel.home')}}">← К дуэлям</a><span>КОМНАТА <b>{{match_code}}</b></span><button type="button" class="duel-text-button" id="leave">Выйти</button></div>
+  <div id="connection" class="duel-connection" role="status" hidden></div>
+  <div class="duel-scoreboard">
+    <div class="duel-player duel-player-you"><div class="duel-avatar">Я</div><div class="duel-player-info"><small>ТЫ</small><h2 id="my-name">—</h2><div class="duel-progress"><div id="my-progress"></div></div><span id="my-count">0 / 5 решено</span></div><strong id="my-score">0</strong></div>
+    <div class="duel-vs"><span>VS</span><small id="phase-label">Подключение</small></div>
+    <div class="duel-player duel-player-rival"><div class="duel-avatar">?</div><div class="duel-player-info"><small>СОПЕРНИК</small><h2 id="rival-name">Ожидание…</h2><div class="duel-progress"><div id="rival-progress"></div></div><span id="rival-count">0 / 5 решено</span></div><strong id="rival-score">0</strong></div>
+  </div>
+  <section class="duel-card duel-center" id="lobby" hidden>
+    <div class="duel-state-icon">⚔</div><h1 id="lobby-title">Пригласи соперника</h1>
+    <p id="lobby-description">Передай другу код комнаты. Можно играть с телефона или компьютера.</p>
+    <div class="duel-room-code">{{match_code}}</div>
+    <button id="copy-invite" type="button" class="duel-button duel-button-secondary">Скопировать ссылку</button>
+    <input id="invite-link" class="duel-invite" readonly value="{{url_for('duel.home', code=match_code, _external=True)}}" aria-label="Ссылка на комнату">
+    <div id="lobby-status" role="status" class="duel-status">Ожидаем второго игрока…</div>
+    <button id="start" type="button" class="duel-button" disabled>Начать дуэль</button>
+  </section>
+  <section class="duel-card duel-center" id="countdown" hidden><h2>Приготовься!</h2><div id="countdown-number" class="duel-countdown-number">3</div><p>Скоро начнётся матч.</p></section>
+  <section id="playing" hidden>
+    <div class="duel-matchbar"><span id="question-number">Задание</span><div class="duel-timer"><span>◷</span> <b id="timer">4:00</b></div></div>
+    <div class="duel-timebar"><div id="timebar"></div></div>
+    <div class="duel-card duel-question" id="question-card">
+      <span class="duel-topic" id="question-topic"></span>
+      <h2 id="question-text"></h2>
+      <form id="answer-form" class="duel-answer-form">
+        <label for="answer-input">Твой ответ</label>
+        <input id="answer-input" name="answer" placeholder="Введи число" maxlength="48" autocomplete="off" inputmode="decimal" required>
+        <p id="answer-error" role="alert" class="duel-error" hidden></p>
+        <div class="duel-answer-actions"><button class="duel-button" type="submit">Ответить →</button><button type="button" id="skip" class="duel-button duel-button-secondary">Пропустить</button></div>
+      </form>
+    </div>
+    <div class="duel-card duel-center" id="waiting" hidden><div class="duel-state-icon">✓</div><h2>Ты ответил на все задания</h2><p>Ожидаем соперника или окончания времени. Не закрывай страницу — скоро покажем результат.</p></div>
+  </section>
+  <section id="finished" hidden>
+    <div class="duel-card duel-result"><span id="result-symbol" class="duel-state-icon">★</span><h1 id="result-title"></h1><p id="result-caption"></p><a class="duel-button" href="{{url_for('duel.home')}}">Новая дуэль →</a></div>
+    <h2 class="duel-review-title">Разбор твоих ответов</h2><div id="review"></div>
+  </section>
+  <section class="duel-card duel-center" id="closed" hidden><h1>Комната закрыта</h1><p>Время ожидания истекло или создатель покинул комнату.</p><a class="duel-button" href="{{url_for('duel.home')}}">К дуэлям →</a></section>
+  <noscript><div class="notice error">Для онлайн-дуэли включи JavaScript в браузере.</div></noscript>
+</section>
+<script src="{{url_for('static', filename='duel.js')}}" defer></script>
+{% endblock %}

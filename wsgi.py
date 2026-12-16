@@ -7,4 +7,6 @@ register_ege(app)
 register_ege_mock(app)
 from admin_editor import register_cms
 register_cms(app)
+from duel import register_duel
+register_duel(app)
 init_database()
