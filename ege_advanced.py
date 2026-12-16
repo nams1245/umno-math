@@ -1,4 +1,5 @@
 """Авторские задачи профильного ЕГЭ. Независимый Blueprint, не меняет базу данных."""
+import re
 from fractions import Fraction
 from flask import Blueprint, abort, render_template, request
 
@@ -74,63 +75,107 @@ advanced = [
 for i,(n,title,body,solution,diagram) in enumerate(advanced,1):
     add(f'{n}-{i:02}',n,title,body,None,solution,'повышенный',diagram)
 from ege_plus import TASKS as EXTRA_EGE_TASKS
-TASKS.extend(EXTRA_EGE_TASKS)
-# Transition to the FIPI 2027 draft numbering. Old lesson keys remain stable.
-# The migration below applies only to the independent EGE practice module,
-# not to historical Question/Attempt records in PostgreSQL.
-OLD_TO_2027 = {1:1, 2:2, 3:3, 4:4, 5:5, 6:7, 7:9, 8:11,
-               9:8, 10:10, 11:7, 12:9,
-               13:14, 14:15, 15:16, 16:17, 17:18, 18:19, 19:20}
-for task in TASKS:
-    task['num'] = OLD_TO_2027[task['num']]
+TASKS.extend(dict(t) for t in EXTRA_EGE_TASKS)
 
-# New № 6: random variables, expectation.
+# Approved EGE format: 12 short-answer types and 7 written-answer types.
+# Keep the keys of existing lessons, and classify by their actual contents.
+EGE_NUMBERS = tuple(range(1, 20))
+SHORT_COUNT = 12
+
+def approved_number(task):
+    n = task['num']
+    key = task['key']
+    if n == 2:  # Existing parallelogram/circle tasks are plane geometry, not vectors.
+        return 1
+    if n == 7:  # Extremum problems versus finding derivative values.
+        return 8 if key.startswith('plus-') else 12
+    if n == 8:  # Joint work / motion.
+        return 10
+    if n == 9:  # Algebraic expression versus substitution in an applied formula.
+        return 7 if key.startswith('plus-') else 9
+    if n == 10:  # Abstract progression practice kept outside the numbered exam bank.
+        return 0
+    if n == 11:
+        return 6
+    if n == 12:
+        return 12 if key.startswith('plus-') else 8
+    return n
+
+for task in TASKS:
+    task['num'] = approved_number(task)
+
+# Retain exercises from the prospective model as extra practice or regroup
+# them by their mathematical content; never use them as a fictitious task 20.
 for i, (values, probs, expectation) in enumerate([
-    ((0,2), (0.5,0.5), 1), ((1,5),(0.75,0.25),2),
-    ((2,6),(0.5,0.5),4), ((0,10),(0.7,0.3),3),
-    ((1,4),(1/3,2/3),3), ((3,9),(0.5,0.5),6),
+    ((0,2), ('0,5','0,5'), 1), ((1,5),('0,75','0,25'),2),
+    ((2,6),('0,5','0,5'),4), ((0,10),('0,7','0,3'),3),
+    ((1,4),('1/3','2/3'),3), ((3,9),('0,5','0,5'),6),
 ], 1):
     x,y=values;p,q=probs
-    add(f'2027-06-{i}',6,'Случайная величина',
-        f'Случайная величина X принимает значения {x} и {y} с вероятностями {p:g} и {q:g}. Найдите математическое ожидание X.',
-        expectation, f'M(X)={x}·{p:g}+{y}·{q:g}={expectation}.','средний')
+    add(f'2027-06-{i}',0,'Случайная величина',
+        f'Случайная величина X принимает значения {x} и {y} с вероятностями {p} и {q}. Найдите математическое ожидание X.',
+        expectation, f'M(X)={x}·({p})+{y}·({q})={expectation}.','средний')
 
-# New № 12: graph analysis with a numerical answer.
 for i, (a,b) in enumerate([(1,2),(2,3),(3,4),(4,1),(5,2),(6,3)],1):
     add(f'2027-12-{i}',12,'График квадратичной функции',
         f'График y=(x−{a})²+{b} — парабола. Найдите её наименьшее значение.',
         b, f'(x−{a})²≥0, равенство достигается при x={a}; минимум равен {b}.','средний')
 
-# New № 13: financial maths, short numerical answer.
 for i, (principal,percent) in enumerate([(10000,5),(12000,10),(20000,5),(15000,20),(25000,8),(30000,10)],1):
     profit=principal*percent//100
-    add(f'2027-13-{i}',13,'Личные финансы',
+    add(f'2027-13-{i}',10,'Личные финансы',
         f'На банковском вкладе лежит {principal} рублей. За один год банк начисляет {percent}% без дополнительных операций. Сколько рублей процентов начислит банк за год?',
         profit, f'{principal}·{percent}/100={profit} рублей.','средний')
 
-# New № 17: modelling a real-life situation, extended solution.
 for i,(speed,minutes) in enumerate([(40,30),(60,20),(50,24),(30,40),(80,15),(45,40)],1):
     dist=speed*minutes//60
-    add(f'2027-17-{i}',17,'Математическое моделирование',
+    add(f'2027-17-{i}',0,'Математическое моделирование',
         f'Автомобиль двигался со скоростью {speed} км/ч в течение {minutes} минут. Постройте модель зависимости пути от времени при постоянной скорости, найдите пройденный путь и объясните размерности.',
         None, f'При постоянной скорости S(t)={speed}t, где t в часах. Время {minutes}/60 часа, путь {speed}·{minutes}/60={dist} км.','повышенный')
+
+# Official type 2 — vectors. Original questions with integer answers.
+for i,(ax,ay,bx,by) in enumerate([(2,3,4,-1),(3,-2,5,4),(-4,1,2,-5),(6,2,-3,4),(1,5,7,-2),(-2,-3,4,-5)],1):
+    ans=ax*bx+ay*by
+    add(f'ege19-02-{i}',2,'Скалярное произведение векторов',
+        f'Даны векторы a=({ax}; {ay}) и b=({bx}; {by}). Найдите их скалярное произведение.',
+        ans,f'a·b=({ax})·({bx})+({ay})·({by})={ans}.','средний')
+for i,(a,b,c) in enumerate([(3,4,5),(5,12,13),(8,15,17)],1):
+    add(f'ege19-02-length-{i}',2,'Длина вектора',f'Дан вектор a=({a}; {b}). Найдите его длину.',
+        c,f'|a|=√({a}²+{b}²)=√{a*a+b*b}={c}.','средний')
+
+# Official type 11 — reading a function graph using points on it.
+for i,(k,b,x0,x) in enumerate([(2,3,4,6),(-3,4,2,5),(4,-2,3,5),(5,1,2,4),(-2,8,2,5),(3,-5,4,7)],1):
+    y0=k*x0+b
+    ans=k*x+b
+    add(f'ege19-11-{i}',11,'График линейной функции',
+        f'График линейной функции y=kx+b проходит через точки (0; {b}) и ({x0}; {y0}). Найдите значение функции при x={x}.',
+        ans,f'b={b}. k=({y0}−({b}))/{x0}={k}. При x={x}: y=({k})·{x}+({b})={ans}.','средний')
+
+# Each displayed number has tasks of the proper answer format.
+assert set(t['num'] for t in TASKS if t['num']) == set(EGE_NUMBERS)
+assert all((t['answer'] is not None)==(t['num']<=SHORT_COUNT) for t in TASKS if t['num'])
 
 LOOKUP={t['key']:t for t in TASKS}
 assert len(LOOKUP)==len(TASKS)
 
 def same_answer(given, expected):
-    s=str(given).strip().replace(' ','').replace(',','.')
+    s=str(given).strip().replace(' ','').replace(',','.').replace('−','-')
+    if len(s)>80 or not re.fullmatch(r'[+-]?(?:\d+(?:\.\d+)?|\.\d+|\d+/\d+)', s):
+        return False
     try:
-        return abs(float(s)-float(expected))<1e-8
-    except (ValueError, OverflowError):
+        return abs(Fraction(s)-Fraction(str(expected))) < Fraction(1,100000000)
+    except (ValueError, OverflowError, ZeroDivisionError):
         return False
 
 @bp.get('/ege/advanced')
 def index():
     num=request.args.get('number',type=int)
-    if num is not None and num not in range(1,21): abort(404)
-    selected=[t for t in TASKS if num is None or t['num']==num]
-    return render_template('ege_advanced_index.html', tasks=selected, selected=num, total=len(TASKS))
+    if num is not None and num not in (0, *EGE_NUMBERS): abort(404)
+    standard=[t for t in TASKS if t['num'] in EGE_NUMBERS]
+    selected=standard if num is None else [t for t in TASKS if t['num']==num]
+    return render_template('ege_advanced_index.html', tasks=selected, selected=num,
+                           total=len(standard), extra_total=len(TASKS)-len(standard),
+                           numbers=EGE_NUMBERS, short_count=SHORT_COUNT)
 
 @bp.route('/ege/advanced/<key>',methods=['GET','POST'])
 def detail(key):
